@@ -1,27 +1,31 @@
-// Pip: the little tomato on the food screen. Fills with juice as you eat, wears a
-// headband on days you train, sleeps at night. Never sad, and never comments on going over.
-const WAVE = 'M-240 0 q30 -9 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 V220 H-240Z';
-const BODY = 'M120 62 C168 40 222 72 222 132 C222 190 176 218 120 218 C64 218 18 190 18 132 C18 72 72 40 120 62Z';
-export const juiceY = share => 214 - Math.min(Math.max(share, 0), 1) * 158;
+// Pip: the little penguin on the food screen. Its tummy fills as you eat, it wears a
+// headband on days you train and sleeps at night. Never sad, and never comments on going over.
+const WAVE = 'M-240 0 q30 -7 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 V220 H-240Z';
+const BODY = 'M120 24 C172 24 192 62 198 108 C208 176 188 218 120 218 C52 218 32 176 42 108 C48 62 68 24 120 24Z';
+const BELLY = 'M120 116 C166 116 182 146 180 176 C178 204 152 213 120 213 C88 213 62 204 60 176 C58 146 74 116 120 116Z';
+export const juiceY = share => 214 - Math.min(Math.max(share, 0), 1) * 84;
 
 export function pipSvg({ share = 0, mood = 'happy', band = false, key = 'pip' } = {}) {
-  const eyes = mood === 'sleep' ? '<path class="ln" d="M76 134q10 8 20 0M144 134q10 8 20 0"/>'
-    : mood === 'full' ? '<path class="ln" d="M76 136q10 -12 20 0M144 136q10 -12 20 0"/>'
-      : '<g class="eyes"><ellipse cx="86" cy="132" rx="8" ry="10"/><ellipse cx="154" cy="132" rx="8" ry="10"/><circle class="gl" cx="89" cy="128" r="3"/><circle class="gl" cx="157" cy="128" r="3"/></g>';
-  const mouth = mood === 'sleep' ? '<ellipse class="mouth" cx="120" cy="153" rx="5" ry="4"/>' : '<path class="mouth" d="M104 146 Q120 168 136 146 Z"/>';
+  const eyes = mood === 'sleep' ? '<path class="ln" d="M83 84q9 8 18 0M139 84q9 8 18 0"/>'
+    : mood === 'full' ? '<path class="ln" d="M83 86q9 -11 18 0M139 86q9 -11 18 0"/>'
+      : '<g class="eyes"><ellipse cx="92" cy="83" rx="8.5" ry="10.5"/><ellipse cx="148" cy="83" rx="8.5" ry="10.5"/><circle class="gl" cx="95" cy="79" r="3.2"/><circle class="gl" cx="151" cy="79" r="3.2"/></g>';
   return `<svg class="pip ${mood}" viewBox="0 0 240 236" aria-hidden="true">
-  <defs><clipPath id="${key}c"><path d="${BODY}"/></clipPath></defs>
-  <ellipse class="shadow" cx="120" cy="222" rx="78" ry="9"/>
-  <g class="bod"><path class="foot" d="M78 210q-4 18 -20 18h30zM162 210q4 18 20 18h-30z"/>
-    <path class="skin" d="${BODY}"/>
+  <defs><clipPath id="${key}c"><path d="${BELLY}"/></clipPath><clipPath id="${key}b"><path d="${BODY}"/></clipPath></defs>
+  <ellipse class="shadow" cx="120" cy="224" rx="76" ry="8"/>
+  <path class="foot" d="M62 224q2 -18 24 -18t24 18q-6 5 -12 0q-6 5 -12 0q-6 5 -12 0q-6 5 -12 0ZM130 224q2 -18 24 -18t24 18q-6 5 -12 0q-6 5 -12 0q-6 5 -12 0q-6 5 -12 0Z"/>
+  <g class="bod"><path class="fl l" d="M50 116C26 128 10 156 14 178C16 188 28 186 36 178C48 166 56 148 58 134Z"/><path class="fl r" d="M190 116C214 128 230 156 226 178C224 188 212 186 204 178C192 166 184 148 182 134Z"/>
+    <path class="tuft" d="M108 30C98 18 100 8 108 4C110 12 114 16 118 18C118 8 124 0 134 0C130 8 132 14 130 20C136 16 142 16 146 20C140 22 136 28 132 34Z"/>
+    <path class="coat" d="${BODY}"/><path class="side" clip-path="url(#${key}b)" d="M150 18C196 60 196 170 128 222H230V18Z"/>
+    <path class="face" d="M120 64C110 48 78 46 68 68C58 92 74 118 120 118C166 118 182 92 172 68C162 46 130 48 120 64Z"/>
+    <path class="patch" d="M54 82C48 98 54 114 68 118C62 106 60 94 62 80ZM186 82C192 98 186 114 172 118C178 106 180 94 178 80Z"/>
+    <path class="belly" d="${BELLY}"/>
     <g clip-path="url(#${key}c)"><g class="juice" data-k="${key}juice" data-prop="transform" data-to="translateY(${juiceY(share)}px)">
-      <path class="wave back" d="${WAVE}"/><path class="wave" d="${WAVE}"/></g>
-      <path class="shade" d="M222 100 C222 190 176 218 120 218 C84 218 50 206 34 180 C90 206 180 196 222 100Z"/></g>
-    <path class="shine" d="M46 106q8 -24 30 -30"/>
-    ${band ? '<path class="band" d="M24 104 Q120 72 216 104 L220 122 Q120 90 20 122Z"/>' : ''}
-    <g class="leaf"><path d="M120 64 C96 40 70 46 56 62 C80 60 88 78 96 84 C104 74 112 74 120 88 C128 74 136 74 144 84 C152 78 160 60 184 62 C170 46 144 40 120 64Z"/><path class="stem" d="M120 64q-2 -22 12 -32"/></g>
-    ${eyes}${mouth}<circle class="cheek" cx="66" cy="152" r="9"/><circle class="cheek" cx="174" cy="152" r="9"/>
-  </g>${mood === 'sleep' ? '<g class="zz"><text x="196" y="60">z</text><text x="212" y="40">z</text></g>' : ''}</svg>`;
+      <path class="wave back" d="${WAVE}"/><path class="wave" d="${WAVE}"/></g></g>
+    <g class="scarf"><path class="tail" d="M150 124L176 128L182 164L172 160L164 168L158 160L150 162Z"/><path d="M52 108Q120 142 188 108L190 126Q120 162 50 126Z"/></g>
+    ${band ? '<path class="band" d="M62 54Q120 34 178 54L184 70Q120 48 56 70Z"/>' : ''}
+    <circle class="cheek" cx="78" cy="101" r="8"/><circle class="cheek" cx="162" cy="101" r="8"/>
+    ${eyes}<path class="mouth" d="M109 98Q120 ${mood === 'sleep' ? 106 : 118} 131 98Z"/><path class="beak" d="M104 97Q120 82 136 97Q120 105 104 97Z"/>
+  </g>${mood === 'sleep' ? '<g class="zz"><text x="188" y="50">z</text><text x="206" y="30">z</text></g>' : ''}</svg>`;
 }
 
 export const skyFor = (h = new Date().getHours()) => h >= 5 && h < 11 ? 'morning' : h >= 11 && h < 17 ? 'day' : h >= 17 && h < 21 ? 'evening' : 'night';
