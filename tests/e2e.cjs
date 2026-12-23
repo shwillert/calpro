@@ -1,0 +1,42 @@
+// Runs the app in an iPhone-sized browser. Open Food Facts is mocked.
+const { chromium, devices } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+const root = path.join(__dirname, '..'), shots = process.argv[2] || '.';
+const types = { js: 'text/javascript', html: 'text/html', css: 'text/css', json: 'application/json', png: 'image/png', webmanifest: 'application/manifest+json' };
+const server = http.createServer((q, r) => {
+  let p = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html';
+  fs.readFile(p, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[p.split('.').pop()] || 'text/plain' }); r.end(d); });
+});
+server.listen(0, async () => {
+  const browser = await chromium.launch(), ctx = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('dialog', d => d.accept(d.type() === 'prompt' ? 'Usual' : undefined));
+  await ctx.route('https://world.openfoodfacts.org/**', r => r.fulfill({ json: { status: 1, product: { product_name: 'Test Bar', brands: 'Acme', serving_quantity: 50, nutriments: { 'energy-kcal_100g': 400, proteins_100g: 20, carbohydrates_100g: 40, fat_100g: 16 } } } }));
+  const shot = n => page.screenshot({ path: `${shots}/${n}.png` });
+  const tab = n => page.click(`nav button[data-tab=${n}]`);
+  await page.goto(`http://localhost:${server.address().port}/`);
+  await page.fill('[name=age]', '30'); await page.fill('[name=ft]', '5'); await page.fill('[name=in]', '10'); await page.fill('[name=weight]', '175');
+  await page.click('form .primary');
+  await page.click('[data-meal=Breakfast][data-a=add]'); await page.fill('#q', '2 eggs'); await page.click('[data-a=pick] >> nth=0'); await page.click('#sheet .primary');
+  await page.click('[data-meal=Breakfast][data-a=add]'); await page.click('[data-a=scan]'); await page.fill('[name=code]', '0123456789012'); await page.click('text=Look up');
+  await page.click('#sheet .primary');
+  await page.click('[data-a=savemeal]');
+  assert.ok(await page.locator('text=Test Bar - Acme').count());
+  assert.match(await page.locator('.hero small').first().innerText(), /343 eaten/);
+  await shot('1-food');
+  await page.reload(); await page.waitForSelector('.hero'); assert.ok(await page.locator('text=Test Bar - Acme').count(), 'persisted');
+  await tab('meals'); await page.click('form .primary'); await page.waitForSelector('text=Day 7'); await shot('2-meals');
+  await page.click('[data-a=logplan] >> nth=1');
+  await tab('train'); await page.check('[name=cleared]'); await page.click('form .primary'); await shot('3-train');
+  await page.click('summary >> text=Full body A'); await page.click('details[open] [data-a=start]');
+  await page.fill('[data-set="0,0,weight"]', '100'); await page.fill('[data-set="0,0,reps"]', '8'); await shot('4-session');
+  await page.reload(); await page.waitForSelector('nav button'); await tab('train');
+  assert.strictEqual(await page.inputValue('[data-set="0,0,reps"]'), '8', 'workout survives restart');
+  await page.click('[data-a=finish]'); await page.waitForSelector('text=sets: 1', { timeout: 5000 });
+  await tab('progress'); await page.fill('[name=w]', '174'); await page.click('form .primary'); await shot('5-progress');
+  await tab('you'); const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), page.click('[data-a=export]')]);
+  console.log('backup download:', dl ? dl.suggestedFilename() : 'used share sheet or none');
+  assert.deepStrictEqual(errors, []);
+  console.log('E2E passed'); await browser.close(); server.close();
+});
